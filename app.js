@@ -115,11 +115,13 @@
     return mapped;
   }
 
-    async function fetchAptoide(query, limit = 12, catId = "tools") {
+      async function fetchAptoide(query, limit = 12, catId = "tools") {
     try {
       const host = ["https://ws75", "aptoide", "com"].join(".");
-      const url = host + "/api/7/apps/search?query=" + encodeURIComponent(query) + "&limit=" + limit;
-      const res = await fetch(url);
+      const target = host + "/api/7/apps/search?query=" + encodeURIComponent(query) + "&limit=" + limit;
+            const pHost = ["https://api", "allorigins", "win"].join(".");
+      const proxy = pHost + "/raw?url=" + encodeURIComponent(target);
+      const res = await fetch(proxy);
       if (!res.ok) return [];
       const json = await res.json();
       const list = (json.datalist && json.datalist.list) || [];
@@ -127,7 +129,7 @@
     } catch (e) {
       return [];
     }
-  }
+      }
 
 
   /* SVG icon set (stroke) */
