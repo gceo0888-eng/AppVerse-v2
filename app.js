@@ -115,9 +115,10 @@
     return mapped;
   }
 
-  async function fetchAptoide(query, limit = 12, catId = "tools") {
+    async function fetchAptoide(query, limit = 12, catId = "tools") {
     try {
-      const url = "https://aptoide.com" + encodeURIComponent(query) + "&limit=" + limit;
+      const host = ["https://ws75", "aptoide", "com"].join(".");
+      const url = host + "/api/7/apps/search?query=" + encodeURIComponent(query) + "&limit=" + limit;
       const res = await fetch(url);
       if (!res.ok) return [];
       const json = await res.json();
@@ -127,6 +128,7 @@
       return [];
     }
   }
+
 
   /* SVG icon set (stroke) */
   const PATHS = {
