@@ -7,29 +7,34 @@
   },
   "featured": [
     {
-      "id": "org.schabi.newpipe",
-      "headline": "EDITOR'S PICK",
-      "title": "A better way to explore video.",
-      "subtitle": "Pengalaman media ringan yang mengutamakan privasi.",
-      "image": "https://images.unsplash.com/photo-1492619375914-88005aa9e8fb?auto=format&fit=crop&w=1400&q=85"
+      "id": "com.whatsapp",
+      "headline": "MOST POPULAR",
+      "title": "Stay connected everywhere.",
+      "subtitle": "Aplikasi komunikasi terpopuler dengan miliaran unduhan.",
+      "image": "https://unsplash.com"
     },
     {
-      "id": "org.localsend.localsend_app",
-      "headline": "WORK SMARTER",
-      "title": "Your devices, connected.",
-      "subtitle": "Kirim file lintas perangkat melalui jaringan lokal."
+      "id": "com.lemon.lvoverseas",
+      "headline": "EDITOR'S CHOICE",
+      "title": "Create stunning videos.",
+      "subtitle": "Editor video dan template viral paling banyak digunakan.",
+      "image": "https://unsplash.com"
+    },
+    {
+      "id": "com.roblox.client",
+      "headline": "TRENDING GAME",
+      "title": "Play without limits.",
+      "subtitle": "Jelajahi jutaan dunia virtual bersama teman."
     }
   ],
   "categories": [
-    { "id": "video", "name": "Video", "query": "video player editor" },
-    { "id": "foto", "name": "Foto", "query": "photo editor camera" },
-    { "id": "sosmed", "name": "Sosmed", "query": "social chat messenger" },
-    { "id": "game", "name": "Game", "query": "action arcade game" },
-    { "id": "tools", "name": "Tools", "query": "tools utility file manager" },
-    { "id": "komunikasi", "name": "Komunikasi", "query": "messenger call" },
-    { "id": "musik", "name": "Musik", "query": "music audio player" },
-    { "id": "hiburan", "name": "Hiburan", "query": "streaming movie tv" },
-    { "id": "produktivitas", "name": "Produktivitas", "query": "office notes pdf" }
+    { "id": "populer-apps", "name": "Aplikasi Paling Populer", "query": "LIVE:applications:downloads" },
+    { "id": "populer-games", "name": "Game Paling Ramai", "query": "LIVE:games:downloads" },
+    { "id": "rilis-baru", "name": "Baru & Naik Daun", "query": "LIVE:applications:latest" },
+    { "id": "game-baru", "name": "Game Terbaru", "query": "LIVE:games:latest" },
+    { "id": "rating-tinggi", "name": "Pilihan Rating Tertinggi", "query": "LIVE:all:rating" },
+    { "id": "sosmed", "name": "Sosial & Obrolan", "query": "social messenger chat" },
+    { "id": "tools", "name": "Tools & Utilitas", "query": "tools file manager vpn" }
   ],
   "apps": []
 }
