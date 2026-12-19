@@ -66,6 +66,67 @@
   function primaryCat(app) { const id = (app.category || [])[0]; return id ? catName(id) : ""; }
   function ratingNum(app) { const r = parseFloat(app.rating); return isNaN(r) ? null : r; }
   function fmtRating(r) { return r.toFixed(1); }
+  /* --- Katalog Otomatis Aptoide API --- */
+  const appCache = new Map();
+  let searchDebounce = null;
+
+  function mapAptoideApp(item, catId = "tools") {
+    const pkg = item.package || String(item.id);
+    if (appCache.has(pkg)) {
+      const existing = appCache.get(pkg);
+      if (catId && !existing.category.includes(catId)) existing.category.push(catId);
+      return existing;
+    }
+
+    const sizeMB = item.size ? "~" + Math.max(1, Math.round(item.size / 1048576)) + " MB" : "Varies";
+    const ratingVal = item.stats && item.stats.rating && item.stats.rating.avg > 0
+      ? Number(item.stats.rating.avg).toFixed(1)
+      : "4.5";
+
+    const mapped = {
+      id: pkg,
+      name: item.name || pkg,
+      subtitle: (item.developer && item.developer.name) || "Android App",
+      description: `Versi ${item.file?.vername || "Terbaru"} • Paket: ${pkg}`,
+      longDescription: `Aplikasi Android (${pkg}) yang disediakan langsung melalui katalog Aptoide. Ukuran file ${sizeMB}.`,
+      icon: item.icon || "",
+      iconStyle: { objectFit: "cover", borderRadius: "22%" },
+      category: catId ? [catId] : [],
+      platform: "Android",
+      price: "Free",
+      downloadUrl: item.file?.path || "",
+      homepage: "https://aptoide.com" + encodeURIComponent(pkg),
+      developer: (item.developer && item.developer.name) || "Developer",
+      rating: ratingVal,
+      size: sizeMB,
+      version: item.file?.vername || "Latest",
+      releaseDate: item.updated ? item.updated.split(" ")[0] : "Latest",
+      requirements: "Android 6.0+",
+      features: [
+        "File APK langsung siap pasang",
+        `Package: ${pkg}`,
+        `Ukuran: ${sizeMB}`
+      ],
+      screenshots: []
+    };
+
+    appCache.set(pkg, mapped);
+    data.apps.push(mapped);
+    return mapped;
+  }
+
+  async function fetchAptoide(query, limit = 12, catId = "tools") {
+    try {
+      const url = "https://aptoide.com" + encodeURIComponent(query) + "&limit=" + limit;
+      const res = await fetch(url);
+      if (!res.ok) return [];
+      const json = await res.json();
+      const list = (json.datalist && json.datalist.list) || [];
+      return list.filter((x) => x.file && x.file.path).map((x) => mapAptoideApp(x, catId));
+    } catch (e) {
+      return [];
+    }
+  }
 
   /* SVG icon set (stroke) */
   const PATHS = {
@@ -399,11 +460,11 @@
   }
 
   // Hanya bagian hasil (dipakai juga saat mengetik).
-  function renderSearch(query) {
-    const q = String(query || "").trim().toLowerCase();
+    function renderSearch(query) {
+    const q = String(query || "").trim();
     if (!q) {
       const cats = (data.categories || []).filter((c) => c.id !== "all");
-      const top = [...data.apps].sort((a, b) => (ratingNum(b) || 0) - (ratingNum(a) || 0)).slice(0, 6);
+      const top = [...data.apps].slice(0, 8);
       return `
         ${cats.length ? `<div class="chips">${cats.map((c) => `<button class="chip" data-action="suggest" data-q="${esc(c.name)}">${esc(c.name)}</button>`).join("")}</div>` : ""}
         <section class="section">
@@ -411,20 +472,30 @@
           <div class="app-list">${top.map(appRow).join("")}</div>
         </section>`;
     }
-    const results = data.apps.filter((a) =>
-      (a.name || "").toLowerCase().includes(q) ||
-      (a.subtitle || "").toLowerCase().includes(q) ||
-      (a.description || "").toLowerCase().includes(q) ||
-      (a.developer || "").toLowerCase().includes(q) ||
-      (a.category || []).some((c) => c.toLowerCase().includes(q) || catName(c).toLowerCase().includes(q)) ||
-      (a.features && a.features.some((f) => String(f).toLowerCase().includes(q)))
-    );
-    if (!results.length) return emptyState("search", `No results for “${query.trim()}”`, "Coba kata kunci atau kategori lain.");
-    return `<section class="section">
-      <div class="section-header"><h2>Results</h2><span class="count">${results.length}</span></div>
-      <div class="app-list">${results.map(appRow).join("")}</div>
-    </section>`;
+    return `<div class="empty-state"><p>Mencari “${esc(q)}” di katalog...</p></div>`;
   }
+
+  function triggerLiveSearch(query) {
+    clearTimeout(searchDebounce);
+    const q = String(query || "").trim();
+    const box = $("#searchResults");
+    if (!box) return;
+    if (!q) { box.innerHTML = renderSearch(""); return; }
+    box.innerHTML = `<div class="empty-state"><p>Mencari “${esc(q)}” di katalog...</p></div>`;
+    searchDebounce = setTimeout(async () => {
+      const results = await fetchAptoide(q, 20, null);
+      if (searchQuery.trim() !== q) return;
+      if (!results.length) {
+        box.innerHTML = emptyState("search", `Tidak ditemukan “${q}”`, "Coba kata kunci lain.");
+      } else {
+        box.innerHTML = `<section class="section">
+          <div class="section-header"><h2>Results</h2><span class="count">${results.length}</span></div>
+          <div class="app-list">${results.map(appRow).join("")}</div>
+        </section>`;
+      }
+    }, 450);
+  }
+
 
   function sizeParts(size) {
     const m = String(size || "").match(/^[~≈\s]*([\d.,]+)\s*([A-Za-z]+)/);
@@ -934,7 +1005,8 @@
         searchQuery = el.dataset.q;
         const input = $("#searchPageInput");
         if (input) input.value = searchQuery;
-        $("#searchResults").innerHTML = renderSearch(searchQuery);
+        triggerLiveSearch(searchQuery);
+
         const clear = $(".search-clear");
         if (clear) clear.classList.remove("hidden");
         return true;
@@ -968,7 +1040,8 @@
     scroll.addEventListener("input", (e) => {
       if (e.target.id !== "searchPageInput") return;
       searchQuery = e.target.value;
-      $("#searchResults").innerHTML = renderSearch(searchQuery);
+      triggerLiveSearch(searchQuery);
+
       const clear = $(".search-clear");
       if (clear) clear.classList.toggle("hidden", !searchQuery);
     });
@@ -1011,8 +1084,9 @@
             const app = findApp(act.dataset.app);
             if (app && app.downloadUrl) {
               closeModal();
-              openExternal(app.downloadUrl);
-              showToast("Membuka sumber resmi pengembang");
+                            window.location.href = app.downloadUrl;
+              showToast("Mengunduh file APK...");
+
             }
             break;
           }
@@ -1061,24 +1135,34 @@
   /* ------------------------------------------------------------------ *
    * Init
    * ------------------------------------------------------------------ */
-  async function init() {
+    async function init() {
     try {
       const cacheBust = Math.floor(Date.now() / 300000);
       const resp = await fetch("apps.json?v=" + cacheBust);
       if (!resp.ok) throw new Error("HTTP " + resp.status);
       data = await resp.json();
-      data.apps = Array.isArray(data.apps) ? data.apps : [];
+      data.apps = [];
       data.categories = Array.isArray(data.categories) ? data.categories : [];
     } catch (err) {
-      $("#contentScroll").innerHTML = `<div class="page">${emptyState("warn", "Failed to load apps", "Tidak bisa memuat apps.json. Pastikan file ada di folder yang sama.")}</div>`;
+      $("#contentScroll").innerHTML = `<div class="page">${emptyState("warn", "Failed to load config", "Tidak bisa memuat apps.json.")}</div>`;
       return;
     }
 
+    $("#contentScroll").innerHTML = `<div class="page"><div class="empty-state"><p>Memuat katalog aplikasi...</p></div></div>`;
+
+    const initial = parseHash();
+    const featuredIds = (data.featured || []).map((f) => f.id);
+    const catTasks = data.categories.map((c) => fetchAptoide(c.query || c.name, 9, c.id));
+    const featTasks = featuredIds.map((pkg) => fetchAptoide(pkg, 1, null));
+    if (initial.appId) featTasks.push(fetchAptoide(initial.appId, 1, null));
+
+    await Promise.all([...featTasks, ...catTasks]);
+
     bindGlobal();
     updateProfileAvatar();
-    const initial = parseHash();
     navigate(initial.view || "discover", initial.appId || null, true, "none");
   }
+
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
   else init();
