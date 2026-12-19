@@ -115,25 +115,19 @@
     return mapped;
   }
 
-        async function fetchAptoide(query, limit = 12, catId = "tools") {
-    const host = ["https://ws75", "aptoide", "com"].join(".");
-    const target = host + "/api/7/apps/search?query=" + encodeURIComponent(query) + "&limit=" + limit;
-    const p1 = ["https://corsproxy", "io"].join(".") + "/?" + encodeURIComponent(target);
-    const p2 = ["https://api", "codetabs", "com"].join(".") + "/v1/proxy?quest=" + encodeURIComponent(target);
-
-    for (const endpoint of [target, p1, p2]) {
-      try {
-        const res = await fetch(endpoint);
-        if (!res.ok) continue;
-        const json = await res.json();
-        const list = (json.datalist && json.datalist.list) || [];
-        if (list.length > 0) {
-          return list.filter((x) => x.file && x.file.path).map((x) => mapAptoideApp(x, catId));
-        }
-      } catch (e) {}
+          async function fetchAptoide(query, limit = 12, catId = "tools") {
+    try {
+      const url = `/api/search?q=${encodeURIComponent(query)}&limit=${limit}`;
+      const res = await fetch(url);
+      if (!res.ok) return [];
+      const json = await res.json();
+      const list = (json.datalist && json.datalist.list) || [];
+      return list.filter((x) => x.file && x.file.path).map((x) => mapAptoideApp(x, catId));
+    } catch (e) {
+      return [];
     }
-    return [];
-        }
+  }
+
 
   /* SVG icon set (stroke) */
   const PATHS = {
